@@ -62,7 +62,10 @@ def load_session():
 
 @observe()
 def make_report(past):
-    """Forecast the next turns, using only the past turns."""
+    """Forecast the next turns, using only the past turns.
+
+    Return the report (for the LLM) and the cost curves (for the chart).
+    """
     model = TimestralForecaster.from_pretrained(TIMESTRAL_MODEL)
 
     turn_cost = past["cost_eur"].to_numpy().copy()
@@ -83,7 +86,7 @@ def make_report(past):
     expected_tokens = context.median[0, 0].numpy()
     high_tokens = context.quantile(0.9)[0, 0].numpy()
 
-    return {
+    report = {
         "current_turn": len(past),
         "horizon_turns": HORIZON,
         "spent_eur": round(float(spent), 2),
@@ -97,6 +100,8 @@ def make_report(past):
         "turns_before_context_expected": turns_until(expected_tokens, CONTEXT_LIMIT),
         "turns_before_context_pessimistic": turns_until(high_tokens, CONTEXT_LIMIT),
     }
+    curves = {"expected": expected_cost.tolist(), "pessimistic": high_cost.tolist()}
+    return report, curves
 
 
 @observe(as_type="generation")
@@ -161,7 +166,7 @@ def watch():
         return
 
     past = session.iloc[:cut]
-    report = make_report(past)
+    report, _ = make_report(past)
     print(json.dumps(report, indent=2))
 
     print("Model:", LLM_MODEL)
