@@ -13,6 +13,7 @@ import random
 
 import clickhouse_connect
 from dotenv import load_dotenv
+from db import get_client
 
 
 # 1. SETTINGS
@@ -107,15 +108,7 @@ all_rows = []
 for rows in picked_sessions:
     all_rows.extend(rows)
 
-load_dotenv()
-host = os.environ["CLICKHOUSE_HOST"].replace("https://", "").split(":")[0]
-
-db = clickhouse_connect.get_client(
-    host=host,
-    username=os.environ["CLICKHOUSE_USER"],
-    password=os.environ["CLICKHOUSE_PASSWORD"],
-    secure=True,
-)
+db = get_client()
 
 # Create the table if it does not exist yet.
 db.command("""
